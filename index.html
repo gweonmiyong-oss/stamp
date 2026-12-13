@@ -125,6 +125,13 @@
 .st-opt[aria-pressed="true"] span{color:var(--red)}
 .st-opt--font{width:52px}
 .st-opt--font canvas{width:34px;height:34px}
+.st-opt--font > span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* 내 폰트 불러오기 카드 */
+.st-opt--add{border-style:dashed;background:#fff}
+.st-opt--add .st-addicon{width:34px;height:34px;display:grid;place-items:center;font-size:19px;font-weight:800;line-height:1;color:var(--red);border:1px dashed var(--redline);border-radius:9px;background:#fff}
+.st-opt--add > span.st-addname{font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.st-myfont{margin:9px 2px 0;font-size:10.8px;line-height:1.55;color:var(--faint);letter-spacing:-.01em;text-wrap:pretty}
+.st-myfont b{font-weight:700;color:var(--muted)}
 
 /* 세그먼트 */
 .st-seg{display:flex;gap:3px;padding:3px;background:#f2ecdf;border-radius:11px;min-width:0}
@@ -467,8 +474,10 @@ button{background:none;border:0;cursor:pointer}
 
       <!-- 글씨체 -->
       <section class="st-card" data-show="text" hidden>
-        <div class="st-h">글씨체 <span>무료 글꼴만</span><em class="st-h__r" aria-hidden="true">옆으로 →</em></div>
+        <div class="st-h">글씨체 <span>무료 글꼴 + 내 폰트</span><em class="st-h__r" aria-hidden="true">옆으로 →</em></div>
         <div class="st-stripwrap"><div class="st-strip" id="fontStrip" role="group" aria-label="글씨체"></div></div>
+        <input type="file" id="myFontInput" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" multiple hidden>
+        <p class="st-myfont">내 기기의 폰트 파일(.ttf·.otf·.woff·.woff2)을 불러와 바로 쓸 수 있어요. <b>내 화면에서만 적용되며 서버로 전송되지 않습니다.</b></p>
       </section>
 
       <!-- 글자 크기 -->
@@ -946,6 +955,7 @@ button{background:none;border:0;cursor:pointer}
       b.dataset.font = f.id;
       b.setAttribute('aria-pressed', String(state.font[state.mode] === f.id));
       b.setAttribute('aria-label', f.label + ' 글씨체');
+      b.title = f.full || f.label;
       var c = document.createElement('canvas');
       c.width = 136; c.height = 136;
       b.appendChild(c);
@@ -955,7 +965,88 @@ button{background:none;border:0;cursor:pointer}
       wrap.appendChild(b);
       drawFontThumb(c, f.id);
     });
+    addMyFontCard(wrap);
   }
+
+  /* 글씨체 줄 맨 끝의 '+ 내 폰트' 카드 — 사용자가 기기의 폰트 파일을 고릅니다. */
+  function addMyFontCard(wrap) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'st-opt st-opt--font st-opt--add';
+    b.id = 'btnMyFont';
+    b.dataset.add = '1';
+    b.setAttribute('aria-label', '내 기기의 폰트 파일 불러오기');
+    b.innerHTML = '<span class="st-addicon" aria-hidden="true">+</span><span class="st-addname">내 폰트</span>';
+    b.addEventListener('click', function () {
+      var inp = $('#myFontInput');
+      if (!inp) return;
+      inp.value = '';
+      inp.click();
+    });
+    wrap.appendChild(b);
+  }
+
+  /* ---------- 내 폰트: 파일 → 메모리 안에서만 로드 (서버 전송 없음) ---------- */
+  var myFontSeq = 0;
+  var MYFONT_EXT = /\.(ttf|otf|woff2?)$/i;
+
+  function shortFontLabel(name) {
+    var base = String(name || '').replace(/\.[^.]+$/, '').replace(/[\s_]+/g, ' ').trim();
+    if (!base) base = '내 폰트';
+    return base.length > 8 ? base.slice(0, 8) + '…' : base;
+  }
+
+  function loadMyFonts(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    if (typeof FontFace === 'undefined' || !document.fonts || !document.fonts.add) {
+      toast('이 브라우저에서는 폰트 파일을 불러올 수 없어요. 최신 브라우저에서 열어 주세요.');
+      return;
+    }
+    var added = [], failed = [];
+    var chain = Promise.resolve();
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        if (!MYFONT_EXT.test(file.name || '')) { failed.push(file.name); return; }
+        return file.arrayBuffer().then(function (buf) {
+          var id = 'myfont' + (++myFontSeq);
+          var fam = 'CustomFont_' + id;
+          var face = new FontFace(fam, buf);
+          return face.load().then(function (loaded) {
+            document.fonts.add(loaded);
+            var item = { id: id, label: shortFontLabel(file.name), css: '"' + fam + '", sans-serif', custom: true, full: file.name };
+            FONTS.push(item);
+            FONT[id] = item;
+            added.push(item);
+          });
+        });
+      }).catch(function () { failed.push(file.name); });
+    });
+    chain.then(function () {
+      if (!added.length) {
+        toast('폰트 파일을 열 수 없어요. .ttf·.otf·.woff·.woff2 파일인지 확인해 주세요.');
+        return;
+      }
+      var pick = added[added.length - 1];
+      ['seal', 'jik', 'sign'].forEach(function (k) {
+        state.font[k] = pick.id;
+        put('font.' + k, pick.id);
+      });
+      clearInk();
+      buildFontStrip();
+      syncUI();
+      renderNow();
+      var wrap = $('#fontStrip');
+      if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+      toast(added.length + '개 폰트를 불러왔어요 · ' + pick.label + (failed.length ? ' (' + failed.length + '개는 열 수 없음)' : ''));
+    });
+  }
+
+  on('#myFontInput', 'change', function (e) {
+    var files = Array.prototype.slice.call(e.target.files || []);
+    e.target.value = '';  // 같은 파일을 다시 골라도 바뀜으로 잡히도록
+    loadMyFonts(files);
+  });
 
   function thumbChars() {
     if (state.mode === 'sign') return Array.from('사인');
@@ -983,7 +1074,10 @@ button{background:none;border:0;cursor:pointer}
     }
   }
   function redrawFontThumbs() {
-    $$('#fontStrip canvas').forEach(function (c, i) { drawFontThumb(c, FONTS[i].id); });
+    $$('#fontStrip .st-opt[data-font] canvas').forEach(function (c, i) {
+      var b = c.closest('.st-opt');
+      drawFontThumb(c, b ? b.dataset.font : FONTS[i].id);
+    });
   }
 
   function buildInkDots() {
@@ -1065,7 +1159,7 @@ button{background:none;border:0;cursor:pointer}
         $('#vBorderW').textContent = bw + 'px';
       }
     }
-    $$('#fontStrip .st-opt').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.font === state.font[state.mode])); });
+    $$('#fontStrip .st-opt[data-font]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.font === state.font[state.mode])); });
 
     $('#saveLabel').textContent = state.mode === 'sign' ? '사인 이미지 저장' : '도장 이미지 저장';
     app.classList.toggle('is-draw', state.mode === 'sign' && state.signMode === 'draw');
@@ -1166,6 +1260,10 @@ button{background:none;border:0;cursor:pointer}
     state.bgT = get('bgT', state.bgT);
     state.alpha = get('alpha', state.alpha);
     state.pen = get('pen', state.pen);
+    // 내 폰트는 저장되지 않으므로(브라우저 메모리에만 있음) 다시 열면 기본 글씨체로 돌아갑니다.
+    ['seal', 'jik', 'sign'].forEach(function (k) {
+      if (!FONT[state.font[k]]) state.font[k] = (k === 'sign' ? 'nanumpen' : 'dohyeon');
+    });
   }
 
   /* ---------- 사인 그리기 ---------- */
@@ -1305,7 +1403,7 @@ button{background:none;border:0;cursor:pointer}
   });
   on('#fontStrip', 'click', function (e) {
     var b = e.target.closest('.st-opt');
-    if (!b) return;
+    if (!b || b.dataset.add) return;
     state.font[state.mode] = b.dataset.font;
     put('font.' + state.mode, state.font[state.mode]);
     $$('#fontStrip .st-opt').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
