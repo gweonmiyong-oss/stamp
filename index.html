@@ -201,6 +201,8 @@
 /* 넓은 화면: 가로 스크롤 대신 여러 줄로 펼쳐 한눈에 */
 @media(min-width:720px){
   .st-strip--wrap{flex-wrap:wrap;overflow-x:visible;scroll-snap-type:none;scroll-behavior:auto}
+  .st-strip--wrap .st-opt--font{width:45px}
+  .st-strip--wrap .st-opt--font canvas{width:31px;height:31px}
 }
 @media(max-width:360px){
   .st-tab__s{font-size:9.5px}
@@ -439,7 +441,7 @@ button{background:none;border:0;cursor:pointer}
             <button type="button" data-scroll="-1" aria-label="테두리 앞으로">◀</button><button type="button" data-scroll="1" aria-label="테두리 더 보기">▶</button>
           </span></span>
         </div>
-        <div class="st-stripwrap"><div class="st-strip st-strip--wrap" id="borderStrip" role="group" aria-label="테두리"></div></div>
+        <div class="st-stripwrap"><div class="st-strip" id="borderStrip" role="group" aria-label="테두리"></div></div>
         <div class="st-slide" id="borderWRow" style="margin-top:8px">
           <div class="st-slide__top"><span class="st-slide__n">테두리 굵기</span><span class="st-slide__v" id="vBorderW">17px</span></div>
           <input type="range" id="rBorderW" min="4" max="42" step="1" value="17" aria-label="테두리 굵기">
