@@ -45,7 +45,7 @@ app_html = (tmpl
     .replace('{{BODY_CLASS}}', 'st-body st-body--app')
     .replace('{{PAGE_TOP}}', '')
     .replace('{{PAGE_BOTTOM}}', '')
-    .replace('{{DEFAULTS}}', json.dumps({"seal": "권미용", "jik": "뉴미디어교육연구소", "sign": "권미용"}, ensure_ascii=False))
+    .replace('{{DEFAULTS}}', json.dumps({"seal": "홍길동", "jik": "홍길동컴퍼니", "sign": "홍길동"}, ensure_ascii=False))
     .replace('{{COPY_BTN}}', ''))
 
 # ---------------------------------------------------------------- 홈페이지
@@ -274,7 +274,7 @@ site_html = (tmpl
     .replace('{{BODY_CLASS}}', 'st-body st-body--site')
     .replace('{{PAGE_TOP}}', page_top)
     .replace('{{PAGE_BOTTOM}}', site_bottom_after_app)
-    .replace('{{DEFAULTS}}', json.dumps({"seal": "홍길동", "jik": "뉴미디어교육연구소", "sign": "홍길동"}, ensure_ascii=False))
+    .replace('{{DEFAULTS}}', json.dumps({"seal": "홍길동", "jik": "홍길동컴퍼니", "sign": "홍길동"}, ensure_ascii=False))
     .replace('{{COPY_BTN}}', '''<button type="button" class="st-ghostbtn" id="btnCopy" title="클립보드에 복사">복사</button>'''))
 
 out_app = ROOT / 'mini-apps/stamp-maker/index.html'

@@ -14,7 +14,7 @@
 |---|---|
 | `index.html` | 공유용 독립 웹페이지 한 파일. GitHub Pages(`https://gweonmiyong-oss.github.io/stamp/`)로 바로 게시됩니다. |
 | `fonts/` | 위 웹페이지가 쓰는 글꼴(`.woff2`·`.woff`)과 라이선스(`OFL.txt`, `README.md`). |
-| `mini-app/index.html` | 피클 미니앱 실행 소스 한 파일. 기본 예시 이름은 `홍길동`, 직인 예시는 `뉴미디어교육연구소`입니다. |
+| `mini-app/index.html` | 피클 미니앱 실행 소스 한 파일. 기본 예시 이름은 `홍길동`, 직인 예시는 `홍길동컴퍼니`입니다. |
 | `mini-app/fonts/` | 미니앱에 번들된 글꼴 3종(`gungsuh.woff`, `dokdo.woff`, `yeonsung.woff`). |
 | `src/app.html` | 미니앱과 홈페이지가 함께 쓰는 공용 앱 템플릿(HTML·CSS·JS 원본). |
 | `src/build.py` | `app.html`에 글꼴·머리말을 넣어 미니앱(`mini-app/index.html`)과 홈페이지용 `stamp.html`을 만드는 빌드 스크립트. |
